@@ -14,12 +14,17 @@ import {
   Copy, 
   Check, 
   Download, 
-  Share2, 
   Flame, 
   Droplet, 
   Trees, 
   Sun, 
-  Skull 
+  Skull,
+  Radio,
+  Eye,
+  Shield,
+  ArrowRight,
+  Split,
+  RefreshCw
 } from 'lucide-react';
 import { CardPreviewModal } from './CardPreviewModal';
 import { calculateManaResonance } from '../utils/manaIdentity';
@@ -29,9 +34,18 @@ interface ReadingViewProps {
   cards: MTGCard[];
   onReset: () => void;
   onOpenPrimer: () => void;
+  onReroll?: () => void;
+  loadingReroll?: boolean;
 }
 
-export const ReadingView: React.FC<ReadingViewProps> = ({ reading, cards, onReset, onOpenPrimer }) => {
+export const ReadingView: React.FC<ReadingViewProps> = ({ 
+  reading, 
+  cards, 
+  onReset, 
+  onOpenPrimer,
+  onReroll,
+  loadingReroll = false
+}) => {
   const [activeTabByCard, setActiveTabByCard] = useState<Record<number, 'analysis' | 'mechanics' | 'lore'>>({
     0: 'analysis',
     1: 'analysis',
@@ -48,42 +62,97 @@ export const ReadingView: React.FC<ReadingViewProps> = ({ reading, cards, onRese
   };
 
   const generateExportText = (): string => {
-    let output = `# UNTAP STEP — Psychodynamic Card Oracle Reading\n\n`;
-    
+    const rootName = reading.archetypes[0]?.cardName || 'Root Anchor';
+    const catalystName = reading.archetypes[1]?.cardName || 'Catalyst';
+    const horizonName = reading.archetypes[2]?.cardName || 'Horizon';
+
+    let output = `┌─────────────────────────────────────────────┐\n`;
+    output += `│         Archetypal Constellation             │\n`;
+    output += `│                                               │\n`;
+    output += `│  [Root Anchor]     [Catalyst]     [Horizon]  │\n`;
+    output += `│  ${rootName.padEnd(16)}  ${catalystName.padEnd(14)}  ${horizonName.padEnd(10)} │\n`;
+    output += `│                                               │\n`;
+    output += `│  Dominant Mana Resonance: ${(manaResonance.colorNames.join('/') || 'Colorless').padEnd(18)} │\n`;
+    output += `└─────────────────────────────────────────────┘\n\n`;
+
     if (reading.seekerJournal) {
       output += `## Inscribed Reflection\n> "${reading.seekerJournal}"\n\n`;
     }
 
-    output += `## Dominant Mana Resonance: ${manaResonance.name} (${manaResonance.colorNames.join('/')})\n`;
+    output += `## 1. Dominant Mana Resonance\n**${manaResonance.name}** (${manaResonance.colorNames.join('/')})\n`;
     output += `*Psychological Dimension:* ${manaResonance.psychologicalTheme}\n\n`;
 
-    output += `## Psychodynamic Analysis & Emotional Landscape\n${reading.summary}\n\n`;
+    output += `## 2. Contemplative Analysis & Emotional Landscape\n${reading.summary}\n\n`;
 
-    output += `## Recommended Archetypal Triad\n\n`;
+    output += `## 3. Recommended Archetypal Triad\n\n`;
     reading.archetypes.forEach((archetype, idx) => {
       const card = cards[idx];
-      const role = archetype.role || (idx === 0 ? "The Root Anchor" : idx === 1 ? "The Active Catalyst" : "The Horizon");
-      output += `### ${idx + 1}. [${role}] ${archetype.cardName} — ${archetype.title}\n`;
+      const role = archetype.role || (idx === 0 ? "The Root Anchor" : idx === 1 ? "The Catalyst" : "The Horizon");
+      output += `### [${role}] ${archetype.cardName}${archetype.setName ? ` (${archetype.setName})` : ''} — ${archetype.title}\n`;
       if (archetype.colorPhilosophy) {
         output += `*Mana Philosophy:* ${archetype.colorPhilosophy}\n`;
       }
-      output += `\n**Psychological Analysis:**\n${archetype.description}\n\n`;
-      output += `**Mechanical Metaphor:**\n${archetype.mechanicalMetaphor}\n`;
-      if (card?.oracle_text) {
-        output += `*Oracle Rules:* "${card.oracle_text}"\n`;
+      if (archetype.oracleTextBrief || card?.oracle_text) {
+        output += `*Oracle Text:* "${archetype.oracleTextBrief || card?.oracle_text}"\n`;
       }
-      output += `\n**Poetic Lore / Flavor:**\n> "${archetype.flavorQuote || card?.flavor_text || ''}"\n\n---\n\n`;
+      output += `\n**Why it resonates:**\n${archetype.description}\n\n`;
+      output += `**Mechanical Metaphor:**\n${archetype.mechanicalMetaphor}\n`;
+      if (archetype.flavorQuote || card?.flavor_text) {
+        output += `\n**Poetic Lore / Flavor:**\n> "${archetype.flavorQuote || card?.flavor_text}"\n`;
+      }
+      if (archetype.pillarsEmergence && archetype.pillarsEmergence.length > 0) {
+        output += `*Emerges from:* ${archetype.pillarsEmergence.join(', ')}\n`;
+      }
+      output += `\n---\n\n`;
     });
 
+    if (reading.fssResonance) {
+      output += `## 4. FSS Resonance (Relational Registers)\n\n`;
+      output += `**Dominant Register:** ${reading.fssResonance.dominantRegister}\n\n`;
+      if (reading.fssResonance.registerTension) {
+        output += `**Register Tension:** ${reading.fssResonance.registerTension}\n\n`;
+      }
+      if (reading.fssResonance.emergingRegister) {
+        output += `**Emerging Register:** ${reading.fssResonance.emergingRegister}\n\n`;
+      }
+      if (reading.fssResonance.detailedAnalysis) {
+        output += `**Register Reading:**\n${reading.fssResonance.detailedAnalysis}\n\n`;
+      }
+      output += `**A Question to Sit With:**\n> "${reading.fssResonance.questionToSitWith}"\n\n`;
+    }
+
+    if (reading.fourPillarScry) {
+      const scry = reading.fourPillarScry;
+      output += `## 5. Four-Pillar Scry Deep Dive\n\n`;
+      if (scry.manaPhilosophy) {
+        output += `### Mana Color Philosophy\n- Dominant: ${scry.manaPhilosophy.dominant}\n`;
+        if (scry.manaPhilosophy.secondary) output += `- Secondary: ${scry.manaPhilosophy.secondary}\n`;
+        output += `- Note: ${scry.manaPhilosophy.explanation}\n\n`;
+      }
+      if (scry.mechanicalMetaphors && scry.mechanicalMetaphors.length > 0) {
+        output += `### Mechanical Metaphors\n`;
+        scry.mechanicalMetaphors.forEach((m) => {
+          output += `- **${m.mechanic} → ${m.counterpart}:** ${m.reflectionMapping}\n`;
+        });
+        output += `\n`;
+      }
+      if (scry.archetypalShadow) {
+        output += `### Archetypal & Shadow Dynamics\n`;
+        output += `- **Unconscious Pattern:** ${scry.archetypalShadow.unconsciousPattern}\n`;
+        output += `- **Hidden Strength:** ${scry.archetypalShadow.hiddenStrength}\n`;
+        output += `- **Growth Edge:** ${scry.archetypalShadow.growthEdge}\n\n`;
+      }
+    }
+
     if (reading.reflectiveQuestions && reading.reflectiveQuestions.length > 0) {
-      output += `## Reflective Inquiries for Personal Contemplation\n`;
+      output += `## 6. Reflective Inquiries for Contemplation\n`;
       reading.reflectiveQuestions.forEach((q, idx) => {
         output += `${idx + 1}. ${q}\n`;
       });
       output += `\n`;
     }
 
-    output += `Generated via Untap Step (4-Pillar Algorithmic Scry)`;
+    output += `Generated via Untap Step (Contemplative Mirror & 4-Pillar Scry)`;
     return output;
   };
 
@@ -93,7 +162,6 @@ export const ReadingView: React.FC<ReadingViewProps> = ({ reading, cards, onRese
       if (navigator.clipboard && window.isSecureContext) {
         await navigator.clipboard.writeText(text);
       } else {
-        // Fallback for older browsers / iframe security
         const textArea = document.createElement("textarea");
         textArea.value = text;
         textArea.style.position = "fixed";
@@ -149,76 +217,144 @@ export const ReadingView: React.FC<ReadingViewProps> = ({ reading, cards, onRese
       className="max-w-4xl mx-auto space-y-10 sm:space-y-12 pb-24 px-1"
       id="reading-view"
     >
-      {/* Section Header */}
-      <section className="text-center space-y-3">
-        <motion.div 
-          initial={{ scale: 0.9, opacity: 0 }}
-          animate={{ scale: 1, opacity: 1 }}
-          transition={{ delay: 0.2 }}
-          className="inline-block p-3.5 rounded-2xl bg-indigo-600/20 border border-indigo-500/30 text-indigo-400 mb-1 shadow-[0_0_20px_rgba(99,102,241,0.2)]"
-        >
-          <Sparkles size={24} strokeWidth={1.75} />
-        </motion.div>
-        <h2 className="text-2xl sm:text-4xl tracking-tight text-white font-extrabold uppercase">
-          Archetypal Constellation
-        </h2>
-        
-        <div className="flex flex-wrap items-center justify-center gap-2 sm:gap-3">
-          <p className="text-[11px] sm:text-xs tracking-widest uppercase font-semibold text-slate-400">
-            3 Cards Recommended by the 4-Pillar Algorithm
-          </p>
-          <button
-            onClick={onOpenPrimer}
-            id="view-methodology-btn"
-            className="text-[10px] uppercase font-bold text-indigo-300 bg-[#0d1326] border border-[#1e293b] hover:border-indigo-500/50 hover:text-white px-3 py-1.5 rounded-full transition-all flex items-center gap-1.5 shadow-sm min-h-[36px] cursor-pointer"
+      {/* Section Header & Constellation Box */}
+      <section className="space-y-4">
+        <div className="text-center space-y-3">
+          <motion.div 
+            initial={{ scale: 0.9, opacity: 0 }}
+            animate={{ scale: 1, opacity: 1 }}
+            transition={{ delay: 0.2 }}
+            className="inline-block p-3.5 rounded-2xl bg-indigo-600/20 border border-indigo-500/30 text-indigo-400 mb-1 shadow-[0_0_20px_rgba(99,102,241,0.2)]"
           >
-            <Layers size={11} className="text-indigo-400" />
-            <span>Methodology</span>
-          </button>
-        </div>
+            <Sparkles size={24} strokeWidth={1.75} />
+          </motion.div>
+          
+          <h2 className="text-2xl sm:text-4xl tracking-tight text-white font-extrabold uppercase font-sans">
+            Archetypal Constellation
+          </h2>
+          
+          <div className="flex flex-wrap items-center justify-center gap-2 sm:gap-3">
+            <p className="text-[11px] sm:text-xs tracking-widest uppercase font-semibold text-slate-400">
+              Four-Pillar Scry & Relational Registers
+            </p>
+            <button
+              onClick={onOpenPrimer}
+              id="view-methodology-btn"
+              className="text-[10px] uppercase font-bold text-indigo-300 bg-[#0d1326] border border-[#1e293b] hover:border-indigo-500/50 hover:text-white px-3 py-1.5 rounded-full transition-all flex items-center gap-1.5 shadow-sm min-h-[36px] cursor-pointer"
+            >
+              <Layers size={11} className="text-indigo-400" />
+              <span>Scry Methodology</span>
+            </button>
+          </div>
 
-        {/* Action Bar (Copy & Download) */}
-        <div className="flex items-center justify-center gap-2 sm:gap-3 pt-2">
-          <button
-            type="button"
-            onClick={handleCopy}
-            id="copy-reading-btn"
-            className={`min-h-[40px] px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 border cursor-pointer ${
-              copied
-                ? 'bg-emerald-600 text-white border-emerald-500 shadow-[0_0_15px_rgba(16,185,129,0.4)]'
-                : 'bg-[#0d1326] hover:bg-[#151c36] text-slate-200 hover:text-white border-[#1e293b] hover:border-indigo-500/40 shadow-sm'
-            }`}
-          >
-            {copied ? (
-              <>
-                <Check size={14} className="text-white" />
-                <span>Copied to Clipboard!</span>
-              </>
-            ) : (
-              <>
-                <Copy size={14} className="text-indigo-400" />
-                <span>Copy Reading</span>
-              </>
+          {/* Action Bar (Reroll, Copy & Download) */}
+          <div className="flex flex-wrap items-center justify-center gap-2 sm:gap-3 pt-2">
+            {onReroll && (
+              <button
+                type="button"
+                onClick={onReroll}
+                disabled={loadingReroll}
+                id="reroll-cards-btn"
+                className="min-h-[40px] px-4 py-2 rounded-xl text-xs font-bold bg-indigo-600/20 hover:bg-indigo-600/40 text-indigo-200 hover:text-white border border-indigo-500/40 hover:border-indigo-500 transition-all flex items-center gap-2 shadow-sm cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                title="Rotate out current cards and discover an alternate triad for this reflection"
+              >
+                <RefreshCw size={14} className={`text-indigo-400 ${loadingReroll ? 'animate-spin' : ''}`} />
+                <span>{loadingReroll ? 'Rotating Multiverse...' : 'Explore Alternate Cards'}</span>
+              </button>
             )}
-          </button>
 
-          <button
-            type="button"
-            onClick={handleDownload}
-            id="download-reading-btn"
-            className="min-h-[40px] px-4 py-2 rounded-xl text-xs font-bold bg-[#0d1326] hover:bg-[#151c36] text-slate-200 hover:text-white border border-[#1e293b] hover:border-indigo-500/40 transition-all flex items-center gap-2 shadow-sm cursor-pointer"
-            title="Download reading as Markdown note"
-          >
-            <Download size={14} className="text-indigo-400" />
-            <span className="hidden sm:inline">Download Note</span>
-            <span className="sm:hidden">Export</span>
-          </button>
+            <button
+              type="button"
+              onClick={handleCopy}
+              id="copy-reading-btn"
+              className={`min-h-[40px] px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 border cursor-pointer ${
+                copied
+                  ? 'bg-emerald-600 text-white border-emerald-500 shadow-[0_0_15px_rgba(16,185,129,0.4)]'
+                  : 'bg-[#0d1326] hover:bg-[#151c36] text-slate-200 hover:text-white border-[#1e293b] hover:border-indigo-500/40 shadow-sm'
+              }`}
+            >
+              {copied ? (
+                <>
+                  <Check size={14} className="text-white" />
+                  <span>Copied Constellation!</span>
+                </>
+              ) : (
+                <>
+                  <Copy size={14} className="text-indigo-400" />
+                  <span>Copy Reading</span>
+                </>
+              )}
+            </button>
+
+            <button
+              type="button"
+              onClick={handleDownload}
+              id="download-reading-btn"
+              className="min-h-[40px] px-4 py-2 rounded-xl text-xs font-bold bg-[#0d1326] hover:bg-[#151c36] text-slate-200 hover:text-white border border-[#1e293b] hover:border-indigo-500/40 transition-all flex items-center gap-2 shadow-sm cursor-pointer"
+              title="Download reading as Markdown note"
+            >
+              <Download size={14} className="text-indigo-400" />
+              <span className="hidden sm:inline">Download Note</span>
+              <span className="sm:hidden">Export</span>
+            </button>
+          </div>
         </div>
 
-        <div className="w-24 h-px bg-[#1e293b] mx-auto mt-2" />
+        {/* ASCII-Inspired Constellation Frame Box */}
+        <motion.div
+          initial={{ opacity: 0, y: 15 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.25 }}
+          className="max-w-2xl mx-auto p-5 sm:p-6 rounded-[24px] bg-[#070a14] border border-indigo-500/40 shadow-2xl relative overflow-hidden text-center space-y-4"
+        >
+          <div className="space-y-1">
+            <span className="text-[10px] uppercase tracking-[0.3em] font-extrabold text-indigo-400 block">
+              Archetypal Constellation
+            </span>
+            <div className="flex items-center justify-center gap-2 sm:gap-6 pt-2 font-mono text-xs sm:text-sm text-slate-200 font-bold">
+              <span className="text-indigo-300">[Root Anchor]</span>
+              <span className="text-slate-600">•</span>
+              <span className="text-indigo-300">[Catalyst]</span>
+              <span className="text-slate-600">•</span>
+              <span className="text-indigo-300">[Horizon]</span>
+            </div>
+            <div className="grid grid-cols-3 gap-2 pt-1 text-[11px] sm:text-xs text-slate-400 font-sans">
+              <span className="truncate">{reading.archetypes[0]?.cardName || "Anchor"}</span>
+              <span className="truncate">{reading.archetypes[1]?.cardName || "Catalyst"}</span>
+              <span className="truncate">{reading.archetypes[2]?.cardName || "Horizon"}</span>
+            </div>
+          </div>
+
+          <div className="pt-3 border-t border-[#1e293b] flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div className="flex items-center gap-2">
+              <span className="text-[10px] uppercase font-bold tracking-wider text-slate-400">
+                Dominant Mana Resonance:
+              </span>
+              <div className="flex items-center gap-1.5">
+                {manaResonance.colors.map((c) => (
+                  <span
+                    key={c}
+                    className="w-5 h-5 rounded-full bg-[#1e293b] border border-indigo-400/40 flex items-center justify-center shadow-xs"
+                    title={`${c} Mana`}
+                  >
+                    {renderColorIcon(c)}
+                  </span>
+                ))}
+                <span className="text-xs font-bold text-white">
+                  {manaResonance.name} ({manaResonance.colorNames.join('/')})
+                </span>
+              </div>
+            </div>
+
+            <div className="inline-flex items-center gap-1 text-[10px] text-emerald-400 bg-emerald-950/40 border border-emerald-500/30 px-2 py-0.5 rounded-full">
+              <RefreshCw size={10} />
+              <span>Anti-Repetition Active</span>
+            </div>
+          </div>
+        </motion.div>
       </section>
 
-      {/* Seeker Journal Quote */}
+      {/* Seeker Journal Reflection Quote */}
       {reading.seekerJournal && (
         <motion.div
           initial={{ opacity: 0, y: 15 }}
@@ -231,44 +367,12 @@ export const ReadingView: React.FC<ReadingViewProps> = ({ reading, cards, onRese
             "{reading.seekerJournal}"
           </p>
           <span className="text-[10px] uppercase tracking-widest text-indigo-400 font-bold block mt-3">
-            Your Inscribed Reflection
+            Inscribed Journal Reflection
           </span>
         </motion.div>
       )}
 
-      {/* Dominant Mana Identity Pill */}
-      <motion.div
-        initial={{ opacity: 0, y: 10 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.35 }}
-        className="max-w-2xl mx-auto p-4 sm:p-5 rounded-[22px] bg-gradient-to-r from-indigo-950/40 via-[#0d1326] to-indigo-950/40 border border-indigo-500/30 text-center space-y-1.5 shadow-lg shadow-indigo-950/30"
-        id="dominant-mana-resonance"
-      >
-        <div className="flex items-center justify-center gap-2">
-          <span className="text-[10px] uppercase font-bold tracking-[0.2em] text-indigo-400">
-            Dominant Mana Resonance:
-          </span>
-          <div className="flex items-center gap-1.5">
-            {manaResonance.colors.map((c) => (
-              <span
-                key={c}
-                className="w-5 h-5 rounded-full bg-[#1e293b] border border-indigo-400/40 flex items-center justify-center shadow-xs"
-                title={`${c} Mana`}
-              >
-                {renderColorIcon(c)}
-              </span>
-            ))}
-            <span className="text-xs font-bold text-white ml-1">
-              {manaResonance.name}
-            </span>
-          </div>
-        </div>
-        <p className="text-xs text-slate-300 font-sans leading-relaxed">
-          {manaResonance.psychologicalTheme}
-        </p>
-      </motion.div>
-
-      {/* Synthesis & Reflections */}
+      {/* Synthesis & Reflective Prompts */}
       <div className="flex flex-col lg:flex-row gap-6 sm:gap-8 items-stretch">
         <motion.div
           initial={{ y: 20, opacity: 0 }}
@@ -284,9 +388,9 @@ export const ReadingView: React.FC<ReadingViewProps> = ({ reading, cards, onRese
             <div>
               <h3 className="text-lg sm:text-xl text-white mb-1 flex items-center font-bold">
                  <span className="w-2.5 h-2.5 bg-indigo-500 rounded-full mr-3 shadow-[0_0_8px_rgba(99,102,241,0.8)]"></span>
-                 Emotional Environment & Psychodynamics
+                 Contemplative Synthesis & Emotional Mirror
               </h3>
-              <p className="text-xs text-slate-400 italic ml-5.5">An empathetic analysis of your internal landscape and emerging energies.</p>
+              <p className="text-xs text-slate-400 italic ml-5.5">A reflective synthesis holding up the mirror to what you are already carrying.</p>
             </div>
             <div className="space-y-4 text-sm sm:text-base leading-relaxed text-slate-300 font-sans">
               {reading.summary.split('\n\n').map((para, i) => (
@@ -306,9 +410,9 @@ export const ReadingView: React.FC<ReadingViewProps> = ({ reading, cards, onRese
             <div className="mb-4 sm:mb-5">
               <div className="flex items-center gap-2.5 mb-1 text-indigo-400">
                 <HelpCircle size={20} />
-                <h3 className="text-xs uppercase tracking-widest font-bold text-slate-100">Reflections</h3>
+                <h3 className="text-xs uppercase tracking-widest font-bold text-slate-100">Inquiries to Sit With</h3>
               </div>
-              <p className="text-[10px] text-slate-400 italic ml-7">Questions to inspire further journaling and personal growth.</p>
+              <p className="text-[10px] text-slate-400 italic ml-7">Open-ended questions to carry through your day.</p>
             </div>
             <ul className="space-y-4 sm:space-y-5">
               {reading.reflectiveQuestions.map((q, i) => (
@@ -336,21 +440,21 @@ export const ReadingView: React.FC<ReadingViewProps> = ({ reading, cards, onRese
         </motion.div>
       </div>
 
-      {/* Triad Cards (Interactive Layout with Zoom Preview) */}
-      <section className="space-y-4 pt-4">
+      {/* Triad Cards (Interactive Zoom & High-Res Inspection) */}
+      <section className="space-y-4 pt-2">
         <div className="text-center space-y-1">
           <span className="text-[11px] uppercase tracking-[0.25em] font-bold text-indigo-400">
-            Recommended Archetypal Triad
+            The Triad
           </span>
           <p className="text-xs text-slate-400">
-            Tap or click any card to inspect full-size art, rules, and flavor text
+            Root Anchor • Catalyst • Horizon — Tap any card to inspect full art and Oracle text
           </p>
         </div>
 
         <div className="grid grid-cols-3 gap-2.5 sm:gap-6 max-w-3xl mx-auto items-start">
           {cards.map((card, i) => {
             const archetypeInfo = reading.archetypes[i];
-            const roleLabel = card.role || archetypeInfo?.role || (i === 0 ? "The Root Anchor" : i === 1 ? "The Active Catalyst" : "The Horizon");
+            const roleLabel = card.role || archetypeInfo?.role || (i === 0 ? "The Root Anchor" : i === 1 ? "The Catalyst" : "The Horizon");
             
             return (
               <motion.div
@@ -381,7 +485,6 @@ export const ReadingView: React.FC<ReadingViewProps> = ({ reading, cards, onRese
                     </div>
                   )}
 
-                  {/* Hover & Touch Hint */}
                   <div className="absolute inset-0 bg-indigo-950/60 opacity-0 group-hover:opacity-100 transition-opacity flex flex-col items-center justify-center gap-1 p-2 text-white text-center backdrop-blur-[2px]">
                     <div className="p-2 rounded-full bg-indigo-600/90 text-white shadow-lg">
                       <ZoomIn size={16} />
@@ -404,24 +507,23 @@ export const ReadingView: React.FC<ReadingViewProps> = ({ reading, cards, onRese
         </div>
       </section>
 
-      {/* Archetypes Detailed 4-Pillar Breakdown */}
+      {/* Triad Breakdown Cards (Analysis, Mechanics, Lore) */}
       <section className="grid grid-cols-1 md:grid-cols-3 gap-5 sm:gap-6 pt-2">
         {reading.archetypes.map((archetype, i) => {
           const card = cards[i];
           const activeTab = activeTabByCard[i] || 'analysis';
-          const roleLabel = archetype.role || (i === 0 ? "The Root Anchor" : i === 1 ? "The Active Catalyst" : "The Horizon");
+          const roleLabel = archetype.role || (i === 0 ? "The Root Anchor" : i === 1 ? "The Catalyst" : "The Horizon");
 
           return (
             <motion.div
               key={i}
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 1.1 + (i * 0.1) }}
+              transition={{ delay: 1.0 + (i * 0.1) }}
               className="bg-[#0d1326] rounded-[24px] p-5 sm:p-6 shadow-2xl border border-[#1e293b] flex flex-col justify-between space-y-4 hover:border-indigo-500/30 transition-colors"
               id={`archetype-card-breakdown-${i}`}
             >
               <div className="space-y-3.5">
-                {/* Card Triad Header */}
                 <div className="flex items-center justify-between gap-2 border-b border-[#1e293b] pb-2.5">
                   <span className="text-[10px] uppercase font-bold tracking-widest text-indigo-400">
                     {archetype.role}
@@ -436,7 +538,6 @@ export const ReadingView: React.FC<ReadingViewProps> = ({ reading, cards, onRese
                   </button>
                 </div>
 
-                {/* Concept Title */}
                 <div>
                   <h4 className="font-bold text-base text-white leading-tight uppercase tracking-tight font-sans">
                     {archetype.title}
@@ -446,9 +547,13 @@ export const ReadingView: React.FC<ReadingViewProps> = ({ reading, cards, onRese
                       {archetype.colorPhilosophy}
                     </span>
                   )}
+                  {archetype.setName && (
+                    <span className="text-[9px] uppercase tracking-wider text-slate-500 font-semibold mt-0.5 block">
+                      Set: {archetype.setName}
+                    </span>
+                  )}
                 </div>
 
-                {/* Pillar Navigation Tabs */}
                 <div className="flex items-center gap-1 p-1 bg-[#070a14] rounded-xl border border-[#1e293b] text-[10px] font-bold">
                   <button
                     type="button"
@@ -459,7 +564,7 @@ export const ReadingView: React.FC<ReadingViewProps> = ({ reading, cards, onRese
                         : 'text-slate-400 hover:text-slate-200'
                     }`}
                   >
-                    Analysis
+                    Resonance
                   </button>
                   <button
                     type="button"
@@ -470,7 +575,7 @@ export const ReadingView: React.FC<ReadingViewProps> = ({ reading, cards, onRese
                         : 'text-slate-400 hover:text-slate-200'
                     }`}
                   >
-                    Mechanic
+                    Mechanics
                   </button>
                   <button
                     type="button"
@@ -485,12 +590,23 @@ export const ReadingView: React.FC<ReadingViewProps> = ({ reading, cards, onRese
                   </button>
                 </div>
 
-                {/* Tab Content */}
                 <div className="min-h-[140px] text-xs text-slate-300 leading-relaxed pt-1">
                   {activeTab === 'analysis' && (
-                    <p className="font-sans leading-relaxed">
-                      {archetype.description}
-                    </p>
+                    <div className="space-y-2">
+                      <p className="font-sans leading-relaxed">
+                        {archetype.description}
+                      </p>
+                      {archetype.pillarsEmergence && archetype.pillarsEmergence.length > 0 && (
+                        <div className="pt-2 border-t border-[#1e293b]/60 flex flex-wrap gap-1 items-center">
+                          <span className="text-[9px] text-slate-500 font-semibold uppercase">Pillars:</span>
+                          {archetype.pillarsEmergence.map((p, pIdx) => (
+                            <span key={pIdx} className="text-[9px] px-2 py-0.5 bg-[#070a14] rounded-md border border-[#1e293b] text-indigo-300">
+                              {p}
+                            </span>
+                          ))}
+                        </div>
+                      )}
+                    </div>
                   )}
 
                   {activeTab === 'mechanics' && (
@@ -502,10 +618,10 @@ export const ReadingView: React.FC<ReadingViewProps> = ({ reading, cards, onRese
                       <p className="font-sans text-indigo-200/90 leading-relaxed">
                         {archetype.mechanicalMetaphor}
                       </p>
-                      {card?.oracle_text && (
+                      {(archetype.oracleTextBrief || card?.oracle_text) && (
                         <div className="pt-2 border-t border-[#1e293b] text-[10px] text-slate-400 font-mono leading-normal">
-                          <span className="font-semibold block text-indigo-400/80 mb-0.5">Oracle Text:</span>
-                          "{card.oracle_text}"
+                          <span className="font-semibold block text-indigo-400/80 mb-0.5">Oracle Rules:</span>
+                          "{archetype.oracleTextBrief || card?.oracle_text}"
                         </div>
                       )}
                     </div>
@@ -515,7 +631,7 @@ export const ReadingView: React.FC<ReadingViewProps> = ({ reading, cards, onRese
                     <div className="space-y-2 bg-[#070a14]/70 p-3.5 rounded-xl border border-[#1e293b]">
                       <div className="flex items-center gap-1.5 text-indigo-400 font-bold text-[10px] uppercase">
                         <Quote size={12} />
-                        <span>Poetic Lore & Quote</span>
+                        <span>Poetic Flavor & Lore</span>
                       </div>
                       <p className="font-sans italic text-xs text-indigo-200 leading-relaxed">
                         "{archetype.flavorQuote || card?.flavor_text || "The multiverse echoes with unseen threads of intention."}"
@@ -529,6 +645,211 @@ export const ReadingView: React.FC<ReadingViewProps> = ({ reading, cards, onRese
         })}
       </section>
 
+      {/* STEP 3: FSS RESONANCE SECTION (Flows naturally below the triad) */}
+      {reading.fssResonance && (
+        <motion.section
+          initial={{ opacity: 0, y: 25 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 1.2 }}
+          className="bg-gradient-to-br from-[#0c142c] via-[#090d1c] to-[#060914] rounded-[28px] p-6 sm:p-9 border border-indigo-500/40 shadow-2xl space-y-6 relative overflow-hidden"
+          id="fss-resonance-section"
+        >
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#1e293b] pb-5">
+            <div className="space-y-1">
+              <div className="flex items-center gap-2 text-indigo-400">
+                <Radio size={18} className="animate-pulse" />
+                <span className="text-xs uppercase tracking-[0.2em] font-extrabold">Relational Register Reading</span>
+              </div>
+              <h3 className="text-xl sm:text-2xl font-bold text-white tracking-tight">
+                FSS Resonance: Fountain • Spotlight • Shadow
+              </h3>
+              <p className="text-xs text-slate-400 italic">
+                How the constellation reflects your shifting posture in social and relational space.
+              </p>
+            </div>
+
+            <div className="flex flex-wrap gap-1.5 shrink-0">
+              <span className="text-[10px] px-3 py-1 bg-emerald-950/60 border border-emerald-500/30 text-emerald-300 rounded-full font-bold">
+                Fountain
+              </span>
+              <span className="text-[10px] px-3 py-1 bg-amber-950/60 border border-amber-500/30 text-amber-300 rounded-full font-bold">
+                Spotlight
+              </span>
+              <span className="text-[10px] px-3 py-1 bg-purple-950/60 border border-purple-500/30 text-purple-300 rounded-full font-bold">
+                Shadow
+              </span>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            {/* Dominant Register */}
+            <div className="p-4 sm:p-5 rounded-2xl bg-[#070a14]/80 border border-[#1e293b] space-y-2">
+              <span className="text-[10px] uppercase font-bold tracking-wider text-indigo-400 flex items-center gap-1.5">
+                <Eye size={13} /> Dominant Register
+              </span>
+              <h4 className="font-bold text-sm sm:text-base text-white">
+                {reading.fssResonance.dominantRegister}
+              </h4>
+              <p className="text-xs text-slate-400 leading-relaxed">
+                The primary relational frequency echoing through the constellation's active energies.
+              </p>
+            </div>
+
+            {/* Register Tension */}
+            {reading.fssResonance.registerTension && (
+              <div className="p-4 sm:p-5 rounded-2xl bg-[#070a14]/80 border border-[#1e293b] space-y-2">
+                <span className="text-[10px] uppercase font-bold tracking-wider text-rose-400 flex items-center gap-1.5">
+                  <Split size={13} /> Register Tension
+                </span>
+                <p className="text-xs sm:text-sm font-medium text-slate-200 leading-relaxed">
+                  {reading.fssResonance.registerTension}
+                </p>
+              </div>
+            )}
+
+            {/* Emerging Register */}
+            {reading.fssResonance.emergingRegister && (
+              <div className="p-4 sm:p-5 rounded-2xl bg-[#070a14]/80 border border-[#1e293b] space-y-2">
+                <span className="text-[10px] uppercase font-bold tracking-wider text-emerald-400 flex items-center gap-1.5">
+                  <ArrowRight size={13} /> Emerging Direction
+                </span>
+                <h4 className="font-bold text-sm sm:text-base text-white">
+                  {reading.fssResonance.emergingRegister}
+                </h4>
+                <p className="text-xs text-slate-400 leading-relaxed">
+                  The direction of travel indicated as the Horizon energy integrates into your life.
+                </p>
+              </div>
+            )}
+          </div>
+
+          {/* Detailed Analysis if present */}
+          {reading.fssResonance.detailedAnalysis && (
+            <div className="p-5 rounded-2xl bg-[#070a14]/60 border border-[#1e293b] text-xs sm:text-sm text-slate-300 leading-relaxed font-sans">
+              <p>{reading.fssResonance.detailedAnalysis}</p>
+            </div>
+          )}
+
+          {/* Open-Ended Question to Sit With Callout */}
+          <div className="p-5 sm:p-6 rounded-2xl bg-indigo-950/40 border border-indigo-500/40 space-y-2 text-center">
+            <span className="text-[10px] uppercase tracking-[0.2em] font-extrabold text-indigo-300 block">
+              A Question to Sit With
+            </span>
+            <p className="text-sm sm:text-base font-semibold text-white italic font-sans max-w-xl mx-auto">
+              "{reading.fssResonance.questionToSitWith}"
+            </p>
+          </div>
+        </motion.section>
+      )}
+
+      {/* Four-Pillar Scry Deep Dive (Accordions/Cards) */}
+      {reading.fourPillarScry && (
+        <motion.section
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ delay: 1.3 }}
+          className="bg-[#0d1326] rounded-[28px] p-6 sm:p-8 border border-[#1e293b] space-y-6"
+        >
+          <div className="border-b border-[#1e293b] pb-4">
+            <h3 className="text-lg sm:text-xl font-bold text-white flex items-center gap-2">
+              <Layers size={18} className="text-indigo-400" />
+              <span>Four-Pillar Scry Dimensions</span>
+            </h3>
+            <p className="text-xs text-slate-400 italic mt-1">
+              The four foundational pillars underpinning your archetypal card selection.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {/* Mana Philosophy */}
+            {reading.fourPillarScry.manaPhilosophy && (
+              <div className="p-4 sm:p-5 rounded-2xl bg-[#070a14]/60 border border-[#1e293b] space-y-2">
+                <span className="text-[10px] uppercase font-bold tracking-wider text-indigo-400 block">
+                  1. Mana Color Philosophy (WUBRG)
+                </span>
+                <div className="flex items-center gap-2 text-xs font-bold text-white">
+                  <span>Dominant: {reading.fourPillarScry.manaPhilosophy.dominant}</span>
+                  {reading.fourPillarScry.manaPhilosophy.secondary && (
+                    <span className="text-slate-400 font-normal">| Secondary: {reading.fourPillarScry.manaPhilosophy.secondary}</span>
+                  )}
+                </div>
+                <p className="text-xs text-slate-300 leading-relaxed">
+                  {reading.fourPillarScry.manaPhilosophy.explanation}
+                </p>
+              </div>
+            )}
+
+            {/* Poetic Lore */}
+            {reading.fourPillarScry.poeticFlavorLore && (
+              <div className="p-4 sm:p-5 rounded-2xl bg-[#070a14]/60 border border-[#1e293b] space-y-2">
+                <span className="text-[10px] uppercase font-bold tracking-wider text-indigo-400 block">
+                  2. Poetic Flavor & Lore Resonance
+                </span>
+                <p className="text-xs text-slate-300 leading-relaxed italic">
+                  "{reading.fourPillarScry.poeticFlavorLore}"
+                </p>
+              </div>
+            )}
+
+            {/* Mechanical Metaphors */}
+            {reading.fourPillarScry.mechanicalMetaphors && reading.fourPillarScry.mechanicalMetaphors.length > 0 && (
+              <div className="p-4 sm:p-5 rounded-2xl bg-[#070a14]/60 border border-[#1e293b] space-y-2 md:col-span-2">
+                <div className="flex items-center justify-between">
+                  <span className="text-[10px] uppercase font-bold tracking-wider text-indigo-400 block">
+                    3. Mechanical Metaphors (kwain.gg Library)
+                  </span>
+                  <button
+                    onClick={onOpenPrimer}
+                    className="text-[10px] text-indigo-400 hover:text-indigo-300 underline font-medium cursor-pointer"
+                  >
+                    Browse Library
+                  </button>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-1">
+                  {reading.fourPillarScry.mechanicalMetaphors.map((m, mIdx) => (
+                    <div key={mIdx} className="p-3.5 rounded-xl bg-[#070a14] border border-[#1e293b] space-y-1.5 text-xs hover:border-indigo-500/40 transition-colors">
+                      <div className="flex items-center justify-between gap-1">
+                        <span className="font-bold text-indigo-300">{m.mechanic}</span>
+                        {m.fssLean && (
+                          <span className="text-[9px] px-1.5 py-0.5 rounded bg-indigo-950 text-indigo-300 border border-indigo-500/30 font-semibold">
+                            FSS: {m.fssLean}
+                          </span>
+                        )}
+                      </div>
+                      <span className="text-slate-200 font-medium text-[11px] block">↳ {m.counterpart}</span>
+                      <p className="text-slate-400 text-[11px] leading-relaxed">{m.reflectionMapping}</p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Archetypal & Shadow */}
+            {reading.fourPillarScry.archetypalShadow && (
+              <div className="p-4 sm:p-5 rounded-2xl bg-[#070a14]/60 border border-[#1e293b] space-y-2.5 md:col-span-2">
+                <span className="text-[10px] uppercase font-bold tracking-wider text-indigo-400 block">
+                  4. Archetypal & Shadow Dynamics
+                </span>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+                  <div className="p-3 bg-[#070a14] rounded-xl border border-[#1e293b] space-y-1">
+                    <span className="text-[10px] font-bold text-purple-400 uppercase tracking-wider block">Unconscious Pattern</span>
+                    <p className="text-slate-300">{reading.fourPillarScry.archetypalShadow.unconsciousPattern}</p>
+                  </div>
+                  <div className="p-3 bg-[#070a14] rounded-xl border border-[#1e293b] space-y-1">
+                    <span className="text-[10px] font-bold text-emerald-400 uppercase tracking-wider block">Hidden Strength</span>
+                    <p className="text-slate-300">{reading.fourPillarScry.archetypalShadow.hiddenStrength}</p>
+                  </div>
+                  <div className="p-3 bg-[#070a14] rounded-xl border border-[#1e293b] space-y-1">
+                    <span className="text-[10px] font-bold text-amber-400 uppercase tracking-wider block">Growth Edge</span>
+                    <p className="text-slate-300">{reading.fourPillarScry.archetypalShadow.growthEdge}</p>
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+        </motion.section>
+      )}
+
       {/* Card High-Res Image Preview Modal */}
       <CardPreviewModal
         card={previewCard?.card || null}
@@ -538,6 +859,3 @@ export const ReadingView: React.FC<ReadingViewProps> = ({ reading, cards, onRese
     </motion.div>
   );
 };
-
-
-

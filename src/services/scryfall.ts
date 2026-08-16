@@ -181,6 +181,102 @@ const PRESEEDED_CARDS: MTGCard[] = [
       large: "https://cards.scryfall.io/large/front/a/1/a1a70423-f38b-49aa-9742-e4210d7ce153.jpg",
       art_crop: "https://cards.scryfall.io/art_crop/front/a/1/a1a70423-f38b-49aa-9742-e4210d7ce153.jpg"
     }
+  },
+  {
+    id: "pre-kwain",
+    name: "Kwain, Itinerant Meddler",
+    type_line: "Legendary Creature — Rabbit Wizard",
+    mana_cost: "{W}{U}",
+    colors: ["W", "U"],
+    oracle_text: "{T}: Each player may draw a card, then each player who drew a card this way gains 1 life.",
+    flavor_text: "\"A gift given with an open heart leaves both hands full.\"",
+    rarity: "rare",
+    scryfall_uri: "https://scryfall.com/card/cmr/284/kwain-itinerant-meddler",
+    image_uris: {
+      normal: "https://cards.scryfall.io/normal/front/f/5/f571fef1-1fd2-4355-b803-5edccb6f4b94.jpg",
+      large: "https://cards.scryfall.io/large/front/f/5/f571fef1-1fd2-4355-b803-5edccb6f4b94.jpg",
+      art_crop: "https://cards.scryfall.io/art_crop/front/f/5/f571fef1-1fd2-4355-b803-5edccb6f4b94.jpg"
+    }
+  },
+  {
+    id: "pre-wilderness-reclamation",
+    name: "Wilderness Reclamation",
+    type_line: "Enchantment",
+    mana_cost: "{3}{G}",
+    colors: ["G"],
+    oracle_text: "At the beginning of your end step, untap all lands you control.",
+    flavor_text: "Civilization retreats with the setting sun. The wild claims its rightful peace.",
+    rarity: "uncommon",
+    scryfall_uri: "https://scryfall.com/card/rvr/166/wilderness-reclamation",
+    image_uris: {
+      normal: "https://cards.scryfall.io/normal/front/5/7/573416eb-b608-4aba-a773-492797e8ff41.jpg",
+      large: "https://cards.scryfall.io/large/front/5/7/573416eb-b608-4aba-a773-492797e8ff41.jpg",
+      art_crop: "https://cards.scryfall.io/art_crop/front/5/7/573416eb-b608-4aba-a773-492797e8ff41.jpg"
+    }
+  },
+  {
+    id: "pre-seedborn-muse",
+    name: "Seedborn Muse",
+    type_line: "Creature — Spirit",
+    mana_cost: "{3}{G}{G}",
+    colors: ["G"],
+    oracle_text: "Untap all permanents you control during each other player's untap step.",
+    flavor_text: "Her presence breathes life into stone and awakens dormant seeds.",
+    rarity: "rare",
+    scryfall_uri: "https://scryfall.com/card/mkc/186/seedborn-muse",
+    image_uris: {
+      normal: "https://cards.scryfall.io/normal/front/f/7/f7c0638d-4340-4c8d-b395-46df78c54555.jpg",
+      large: "https://cards.scryfall.io/large/front/f/7/f7c0638d-4340-4c8d-b395-46df78c54555.jpg",
+      art_crop: "https://cards.scryfall.io/art_crop/front/f/7/f7c0638d-4340-4c8d-b395-46df78c54555.jpg"
+    }
+  },
+  {
+    id: "pre-tamiyos-safekeeping",
+    name: "Tamiyo's Safekeeping",
+    type_line: "Instant",
+    mana_cost: "{G}",
+    colors: ["G"],
+    oracle_text: "Target permanent you control gains hexproof and indestructible until end of turn. You gain 2 life.",
+    flavor_text: "\"A story protected is a future assured.\"",
+    rarity: "common",
+    scryfall_uri: "https://scryfall.com/card/neo/211/tamiyos-safekeeping",
+    image_uris: {
+      normal: "https://cards.scryfall.io/normal/front/d/b/db9a5dc5-6029-45bc-9ce4-6723223a9759.jpg",
+      large: "https://cards.scryfall.io/large/front/d/b/db9a5dc5-6029-45bc-9ce4-6723223a9759.jpg",
+      art_crop: "https://cards.scryfall.io/art_crop/front/d/b/db9a5dc5-6029-45bc-9ce4-6723223a9759.jpg"
+    }
+  },
+  {
+    id: "pre-birthing-pod",
+    name: "Birthing Pod",
+    type_line: "Artifact",
+    mana_cost: "{3}{G/P}",
+    colors: ["G"],
+    oracle_text: "{1}{G/P}, {T}, Sacrifice a creature: Search your library for a creature card with mana value equal to 1 plus the sacrificed creature's mana value, put that card onto the battlefield, then shuffle.",
+    flavor_text: "\"True perfection is not a static pedestal—it is an endless climb.\"",
+    rarity: "rare",
+    scryfall_uri: "https://scryfall.com/card/nph/104/birthing-pod",
+    image_uris: {
+      normal: "https://cards.scryfall.io/normal/front/b/7/b768edd2-e53b-4670-8342-4c20da67b37b.jpg",
+      large: "https://cards.scryfall.io/large/front/b/7/b768edd2-e53b-4670-8342-4c20da67b37b.jpg",
+      art_crop: "https://cards.scryfall.io/art_crop/front/b/7/b768edd2-e53b-4670-8342-4c20da67b37b.jpg"
+    }
+  },
+  {
+    id: "pre-boseiju",
+    name: "Boseiju, Who Endures",
+    type_line: "Legendary Land",
+    mana_cost: "",
+    colors: [],
+    oracle_text: "{T}: Add {G}.\nChannel — {1}{G}, Discard Boseiju, Who Endures: Destroy target artifact, enchantment, or nonbasic land an opponent controls...",
+    flavor_text: "\"The forest was here before the first spire was raised, and it will remain when the spires have crumbled.\"",
+    rarity: "rare",
+    scryfall_uri: "https://scryfall.com/card/neo/266/boseiju-who-endures",
+    image_uris: {
+      normal: "https://cards.scryfall.io/normal/front/2/1/2135ac5a-187b-4dc9-8f82-34e8d1603416.jpg",
+      large: "https://cards.scryfall.io/large/front/2/1/2135ac5a-187b-4dc9-8f82-34e8d1603416.jpg",
+      art_crop: "https://cards.scryfall.io/art_crop/front/2/1/2135ac5a-187b-4dc9-8f82-34e8d1603416.jpg"
+    }
   }
 ];
 

@@ -12,14 +12,17 @@ export default function App() {
   const [selectedCards, setSelectedCards] = useState<MTGCard[]>([]);
   const [reading, setReading] = useState<PsychicReading | null>(null);
   const [loading, setLoading] = useState(false);
+  const [loadingReroll, setLoadingReroll] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [isPrimerOpen, setIsPrimerOpen] = useState(false);
+  const [lastJournal, setLastJournal] = useState<string>('');
 
   const themeColors = useMemo(() => getThemeColors(selectedCards), [selectedCards]);
 
   const handleJournalSubmit = async (journalText: string) => {
     setLoading(true);
     setError(null);
+    setLastJournal(journalText);
     try {
       const result = await analyzeJournalAndRecommend(journalText);
       setSelectedCards(result.cards);
@@ -29,6 +32,26 @@ export default function App() {
       setError("The Multiverse connection was disrupted. Please try submitting your reflection again.");
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleRerollAlternateCards = async () => {
+    const journalText = reading?.seekerJournal || lastJournal;
+    if (!journalText) return;
+
+    setLoadingReroll(true);
+    setError(null);
+    try {
+      // Exclude current cards specifically in addition to recent cache
+      const currentCardNames = selectedCards.map(c => c.name);
+      const result = await analyzeJournalAndRecommend(journalText, currentCardNames);
+      setSelectedCards(result.cards);
+      setReading(result.reading);
+    } catch (err) {
+      console.error(err);
+      setError("Could not rotate cards. Please try again.");
+    } finally {
+      setLoadingReroll(false);
     }
   };
 
@@ -73,10 +96,10 @@ export default function App() {
           <button
             onClick={() => setIsPrimerOpen(true)}
             id="open-primer-header-btn"
-            className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-300 hover:text-white bg-[#0d1326] hover:bg-[#151d38] border border-[#1e293b] hover:border-indigo-500/40 px-3.5 py-2 rounded-xl transition-all shadow-sm"
+            className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-300 hover:text-white bg-[#0d1326] hover:bg-[#151d38] border border-[#1e293b] hover:border-indigo-500/40 px-3.5 py-2 rounded-xl transition-all shadow-sm cursor-pointer"
           >
             <Layers size={14} className="text-indigo-400" />
-            <span>Algorithm Primer</span>
+            <span>Algorithm Primer & Metaphors</span>
           </button>
         </div>
       </header>
@@ -143,6 +166,8 @@ export default function App() {
               cards={selectedCards} 
               onReset={handleReset} 
               onOpenPrimer={() => setIsPrimerOpen(true)}
+              onReroll={handleRerollAlternateCards}
+              loadingReroll={loadingReroll}
             />
           )}
         </AnimatePresence>
@@ -157,11 +182,11 @@ export default function App() {
          <button
            onClick={() => setIsPrimerOpen(true)}
            id="footer-primer-link"
-           className="text-indigo-400 hover:text-indigo-300 underline underline-offset-2 transition-colors font-medium"
+           className="text-indigo-400 hover:text-indigo-300 underline underline-offset-2 transition-colors font-medium cursor-pointer"
          >
-           How the 4-Pillar Algorithm Works
+           Browse Mechanical Metaphor Library & Algorithm Primer
          </button>
-         <span className="italic text-slate-500">Powered by Gemini 3.7 Flash & Scryfall API</span>
+         <span className="italic text-slate-500">kwain.gg &bull; Powered by Gemini 3.7 Flash & Scryfall API</span>
       </footer>
 
       {/* Methodology & Algorithm Primer Modal */}
@@ -172,5 +197,3 @@ export default function App() {
     </div>
   );
 }
-
-

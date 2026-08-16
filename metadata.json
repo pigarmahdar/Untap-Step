@@ -1,0 +1,9 @@
+{
+  "name": "Untap Step",
+  "description": "A psychodynamic self-reflection tool that analyzes journal reflections and recommends 3 Magic: The Gathering cards as archetypal mirrors.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
+

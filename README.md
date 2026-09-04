@@ -6,6 +6,8 @@ I built **Untap Step** because I’ve always found Magic: The Gathering to be fa
 
 In competitive play, the *Untap Step* is the very first phase of your turn: the moment you restore your exhausted resources, reset your permanents, and prepare your mind for what lies ahead. I wanted to build a contemplative digital sanctuary where you can do the exact same thing for your inner life—inscribe your thoughts, reset your mental bandwidth, and uncover symbolic clarity through the Multiverse.
 
+You can view Untap Step here: https://untap-step.ai.studio/
+
 ---
 
 ## Why Untap Step?

@@ -1,41 +1,53 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { 
-  X, 
-  Sparkles, 
-  Cpu, 
-  Quote, 
-  Compass, 
-  Layers, 
-  ShieldCheck, 
-  Radio, 
-  BookOpen, 
-  RotateCcw, 
-  Search, 
-  Tag, 
-  RefreshCw,
-  Trash2
-} from 'lucide-react';
-import { MECHANICAL_METAPHOR_LIBRARY, MetaphorEntry } from '../utils/mechanicalMetaphors';
+import { X, Search, Trash2 } from 'lucide-react';
+import { MECHANICAL_METAPHOR_LIBRARY } from '../utils/mechanicalMetaphors';
 import { getRecentCardsHistory, clearRecentCardsHistory } from '../services/gemini';
+
+export type ReferenceTab = 'protocol' | 'library' | 'novelty';
 
 interface AlgorithmPrimerModalProps {
   isOpen: boolean;
+  initialTab?: ReferenceTab;
   onClose: () => void;
 }
 
-export const AlgorithmPrimerModal: React.FC<AlgorithmPrimerModalProps> = ({ isOpen, onClose }) => {
-  const [activeTab, setActiveTab] = useState<'protocol' | 'library' | 'novelty'>('protocol');
+const CATEGORY_LABELS: Record<string, string> = {
+  turn_phase: 'Turn phase',
+  card_type: 'Card type',
+  movement_presence: 'Movement & presence',
+  combat_conflict: 'Combat & conflict',
+  transformation_change: 'Transformation & change',
+  resource_exchange: 'Resource & exchange',
+  social_political: 'Social & political',
+  board_state: 'Board state',
+};
+
+export const AlgorithmPrimerModal: React.FC<AlgorithmPrimerModalProps> = ({
+  isOpen,
+  initialTab = 'protocol',
+  onClose,
+}) => {
+  const [activeTab, setActiveTab] = useState<ReferenceTab>(initialTab);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [recentCards, setRecentCards] = useState<string[]>([]);
 
-  // Update recent cards on modal open
-  React.useEffect(() => {
+  useEffect(() => {
     if (isOpen) {
+      setActiveTab(initialTab);
       setRecentCards(getRecentCardsHistory());
     }
-  }, [isOpen]);
+  }, [isOpen, initialTab]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen, onClose]);
 
   const handleClearHistory = () => {
     clearRecentCardsHistory();
@@ -43,14 +55,15 @@ export const AlgorithmPrimerModal: React.FC<AlgorithmPrimerModalProps> = ({ isOp
   };
 
   const filteredLibrary = useMemo(() => {
+    const query = searchQuery.toLowerCase();
     return MECHANICAL_METAPHOR_LIBRARY.filter((item) => {
-      const matchesSearch = 
-        item.term.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        item.psychologicalCounterpart.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        item.notes.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        item.representativeCards.some(c => c.toLowerCase().includes(searchQuery.toLowerCase()));
+      const matchesSearch =
+        item.term.toLowerCase().includes(query) ||
+        item.psychologicalCounterpart.toLowerCase().includes(query) ||
+        item.notes.toLowerCase().includes(query) ||
+        item.representativeCards.some((c) => c.toLowerCase().includes(query));
 
-      const matchesCategory = 
+      const matchesCategory =
         selectedCategory === 'all' || item.category === selectedCategory;
 
       return matchesSearch && matchesCategory;
@@ -61,172 +74,170 @@ export const AlgorithmPrimerModal: React.FC<AlgorithmPrimerModalProps> = ({ isOp
 
   return (
     <AnimatePresence>
-      <div 
-        className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 bg-black/80 backdrop-blur-md overflow-y-auto"
+      <div
+        className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 bg-[#0A0908]/90 backdrop-blur-sm overflow-y-auto"
         id="algorithm-primer-modal"
+        onClick={onClose}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="reference-modal-title"
       >
         <motion.div
-          initial={{ opacity: 0, scale: 0.95, y: 15 }}
-          animate={{ opacity: 1, scale: 1, y: 0 }}
-          exit={{ opacity: 0, scale: 0.95, y: 15 }}
-          className="bg-[#0d1326] border border-[#1e293b] rounded-[28px] max-w-4xl w-full p-6 sm:p-8 shadow-2xl space-y-6 my-8 relative overflow-hidden text-slate-200 flex flex-col max-h-[90vh]"
+          initial={{ opacity: 0, y: 12, scale: 0.98 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          exit={{ opacity: 0, y: 8, scale: 0.98 }}
+          transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
+          className="bg-[#181613] border border-[#2A2621] rounded-xl max-w-4xl w-full p-6 sm:p-8 shadow-2xl space-y-6 my-8 relative text-[#EFECE6] flex flex-col max-h-[88vh]"
           id="algorithm-primer-content"
+          onClick={(e) => e.stopPropagation()}
         >
           {/* Header */}
-          <div className="flex items-start justify-between border-b border-[#1e293b] pb-4 shrink-0">
+          <div className="flex items-start justify-between gap-4 border-b border-[#2A2621] pb-5 shrink-0">
             <div className="space-y-1">
-              <div className="flex items-center gap-2 text-indigo-400">
-                <Sparkles size={16} />
-                <span className="text-xs uppercase tracking-[0.2em] font-bold">Methodology & Knowledge Base</span>
-              </div>
-              <h2 className="text-xl sm:text-2xl font-extrabold text-white">
-                Untap Step & Mechanical Metaphor Primer
+              <span className="text-xs text-[#C6A46C] font-medium block">
+                Reference Index
+              </span>
+              <h2
+                id="reference-modal-title"
+                className="font-serif text-2xl sm:text-3xl font-medium text-[#EFECE6] leading-tight"
+              >
+                Method, Metaphors &amp; Card Pool
               </h2>
             </div>
 
             <button
+              type="button"
               onClick={onClose}
               id="close-primer-modal-btn"
-              className="p-2.5 rounded-xl bg-[#070a14] border border-[#1e293b] hover:border-indigo-500/50 text-slate-400 hover:text-white transition-colors min-h-[44px] min-w-[44px] flex items-center justify-center cursor-pointer shrink-0"
-              aria-label="Close modal"
+              className="min-h-[44px] min-w-[44px] rounded-md border border-[#2A2621] hover:border-[#3F3930] bg-[#11100E] text-[#B5AEA2] hover:text-[#EFECE6] transition-colors flex items-center justify-center shrink-0 cursor-pointer"
+              aria-label="Close reference"
             >
-              <X size={20} />
+              <X size={18} />
             </button>
           </div>
 
-          {/* Navigation Tabs */}
-          <div className="flex items-center gap-2 border-b border-[#1e293b] pb-3 shrink-0 overflow-x-auto">
+          {/* Underline Navigation Tabs */}
+          <div
+            className="flex items-center gap-6 border-b border-[#2A2621] shrink-0 overflow-x-auto"
+            role="tablist"
+            aria-label="Reference sections"
+          >
             <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === 'protocol'}
               onClick={() => setActiveTab('protocol')}
-              className={`px-4 py-2 rounded-xl text-xs font-semibold tracking-wide transition-all flex items-center gap-2 shrink-0 ${
+              className={`min-h-[42px] pb-3 text-xs font-medium border-b-2 -mb-px transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                 activeTab === 'protocol'
-                  ? 'bg-indigo-600 text-white shadow-[0_0_12px_rgba(99,102,241,0.5)]'
-                  : 'bg-[#070a14] text-slate-400 hover:text-slate-200 border border-[#1e293b]'
+                  ? 'border-[#C6A46C] text-[#EFECE6]'
+                  : 'border-transparent text-[#847D72] hover:text-[#B5AEA2]'
               }`}
             >
-              <Layers size={14} />
-              <span>4-Pillar Scry & FSS Registers</span>
+              Method
             </button>
 
             <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === 'library'}
               onClick={() => setActiveTab('library')}
-              className={`px-4 py-2 rounded-xl text-xs font-semibold tracking-wide transition-all flex items-center gap-2 shrink-0 ${
+              className={`min-h-[42px] pb-3 text-xs font-medium border-b-2 -mb-px transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                 activeTab === 'library'
-                  ? 'bg-indigo-600 text-white shadow-[0_0_12px_rgba(99,102,241,0.5)]'
-                  : 'bg-[#070a14] text-slate-400 hover:text-slate-200 border border-[#1e293b]'
+                  ? 'border-[#C6A46C] text-[#EFECE6]'
+                  : 'border-transparent text-[#847D72] hover:text-[#B5AEA2]'
               }`}
             >
-              <BookOpen size={14} />
-              <span>Mechanical Metaphor Library</span>
-              <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-indigo-950 text-indigo-300 border border-indigo-500/30">
-                {MECHANICAL_METAPHOR_LIBRARY.length}
+              <span>Metaphor Library</span>
+              <span className="tabular-meta text-[#847D72] ml-1.5">
+                ({MECHANICAL_METAPHOR_LIBRARY.length})
               </span>
             </button>
 
             <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === 'novelty'}
               onClick={() => setActiveTab('novelty')}
-              className={`px-4 py-2 rounded-xl text-xs font-semibold tracking-wide transition-all flex items-center gap-2 shrink-0 ${
+              className={`min-h-[42px] pb-3 text-xs font-medium border-b-2 -mb-px transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                 activeTab === 'novelty'
-                  ? 'bg-indigo-600 text-white shadow-[0_0_12px_rgba(99,102,241,0.5)]'
-                  : 'bg-[#070a14] text-slate-400 hover:text-slate-200 border border-[#1e293b]'
+                  ? 'border-[#C6A46C] text-[#EFECE6]'
+                  : 'border-transparent text-[#847D72] hover:text-[#B5AEA2]'
               }`}
             >
-              <RefreshCw size={14} />
-              <span>Card Diversity & Novelty</span>
+              <span>Card Pool</span>
               {recentCards.length > 0 && (
-                <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-emerald-950 text-emerald-300 border border-emerald-500/30">
-                  {recentCards.length}
+                <span className="tabular-meta text-[#C6A46C] ml-1.5">
+                  ({recentCards.length})
                 </span>
               )}
             </button>
           </div>
 
-          {/* Tab 1: Protocol & Scry */}
+          {/* Tab 1: Method & Registers */}
           {activeTab === 'protocol' && (
-            <div className="space-y-6 overflow-y-auto pr-1">
-              <div className="p-4 rounded-2xl bg-[#070a14]/80 border border-[#1e293b] text-sm leading-relaxed space-y-2 text-slate-300">
-                <p className="font-sans text-indigo-200 font-semibold text-sm">
+            <div className="space-y-8 overflow-y-auto pr-1 flex-1">
+              <div className="space-y-2 max-w-[65ch]">
+                <p className="font-serif italic text-xl text-[#EFECE6] leading-snug">
                   Untap Step is a contemplative mirror, not an oracle or a therapist.
                 </p>
-                <p className="text-xs sm:text-sm text-slate-400">
-                  It uses the mythopoetic vocabulary of Magic: The Gathering—the color wheel, game rules, flavor lore, and archetypal dynamics—to reflect back what you are already carrying in a suggestive, non-diagnostic manner.
+                <p className="text-sm text-[#B5AEA2] leading-[1.75]">
+                  It borrows the mythopoetic vocabulary of Magic: The Gathering—the five-color
+                  wheel, game mechanics, flavor lore, and archetypal tension—to reflect back what
+                  you are already carrying in suggestive, non-diagnostic language.
                 </p>
               </div>
 
-              {/* 4 Pillars Grid */}
-              <div className="space-y-3">
-                <h3 className="text-xs uppercase tracking-[0.15em] font-bold text-indigo-400 flex items-center gap-2">
-                  <Layers size={14} /> Step 1: The Four Dimensions of Card Scrying
+              <div className="space-y-4">
+                <h3 className="text-xs font-medium text-[#C6A46C]">
+                  The Four-Pillar Scry
                 </h3>
 
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
-                  <div className="p-4 bg-[#070a14]/60 rounded-2xl border border-[#1e293b] hover:border-indigo-500/40 space-y-1.5 transition-colors">
-                    <div className="flex items-center gap-2 text-indigo-400">
-                      <div className="p-1.5 rounded-xl bg-indigo-600/20 text-indigo-400 border border-indigo-500/30">
-                        <Compass size={14} />
-                      </div>
-                      <h4 className="font-bold text-xs uppercase tracking-wider text-white">1. Mana Color Philosophy</h4>
-                    </div>
-                    <p className="text-xs text-slate-400 leading-relaxed">
-                      Maps emotional texture across White (order, belonging, protection), Blue (insight, foresight, curiosity), Black (self-preservation, agency), Red (catharsis, passion, authentic expression), and Green (acceptance, organic trust).
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-6 border-t border-[#2A2621] pt-5">
+                  <div className="space-y-1.5">
+                    <h4 className="text-sm font-medium text-[#EFECE6]">
+                      <span className="tabular-meta text-xs text-[#847D72] mr-2">01</span>
+                      Mana Color Philosophy
+                    </h4>
+                    <p className="text-xs text-[#B5AEA2] leading-relaxed">
+                      Maps emotional texture across White (order, belonging, protection), Blue
+                      (insight, foresight, curiosity), Black (self-preservation, boundaries,
+                      agency), Red (catharsis, passion, authentic expression), and Green
+                      (acceptance, patience, organic trust).
                     </p>
                   </div>
 
-                  <div className="p-4 bg-[#070a14]/60 rounded-2xl border border-[#1e293b] hover:border-indigo-500/40 space-y-1.5 transition-colors">
-                    <div className="flex items-center gap-2 text-indigo-400">
-                      <div className="p-1.5 rounded-xl bg-indigo-600/20 text-indigo-400 border border-indigo-500/30">
-                        <Cpu size={14} />
-                      </div>
-                      <h4 className="font-bold text-xs uppercase tracking-wider text-white">2. Mechanical Metaphors</h4>
-                    </div>
-                    <p className="text-xs text-slate-400 leading-relaxed">
-                      Translates psychological tension into game mechanics: <em className="text-slate-300">Discard to Draw</em> (cathartic release), <em className="text-slate-300">Phasing Out</em> (sacred boundaries), <em className="text-slate-300">Scrying</em> (foresight), and <em className="text-slate-300">Tapping Out</em> (vulnerable openness).
+                  <div className="space-y-1.5">
+                    <h4 className="text-sm font-medium text-[#EFECE6]">
+                      <span className="tabular-meta text-xs text-[#847D72] mr-2">02</span>
+                      Mechanical Metaphors
+                    </h4>
+                    <p className="text-xs text-[#B5AEA2] leading-relaxed">
+                      Translates psychological situations into game rules: <em>Discard to Draw</em>{' '}
+                      (cathartic release), <em>Phasing Out</em> (sacred boundaries), <em>Scrying</em>{' '}
+                      (intuitive foresight), and <em>Tapping Out</em> (vulnerable openness).
                     </p>
                   </div>
 
-                  <div className="p-4 bg-[#070a14]/60 rounded-2xl border border-[#1e293b] hover:border-indigo-500/40 space-y-1.5 transition-colors">
-                    <div className="flex items-center gap-2 text-indigo-400">
-                      <div className="p-1.5 rounded-xl bg-indigo-600/20 text-indigo-400 border border-indigo-500/30">
-                        <Quote size={14} />
-                      </div>
-                      <h4 className="font-bold text-xs uppercase tracking-wider text-white">3. Poetic Flavor & Lore</h4>
-                    </div>
-                    <p className="text-xs text-slate-400 leading-relaxed">
-                      Evaluates narrative texture and tonal worldbuilding resonance. Identifies which mythic story or plane in MTG echoes your internal journey.
+                  <div className="space-y-1.5">
+                    <h4 className="text-sm font-medium text-[#EFECE6]">
+                      <span className="tabular-meta text-xs text-[#847D72] mr-2">03</span>
+                      Poetic Flavor &amp; Lore
+                    </h4>
+                    <p className="text-xs text-[#B5AEA2] leading-relaxed">
+                      Listens for narrative tone and worldbuilding resonance—identifying which
+                      archetypal stories or planes echo the atmosphere of your reflection.
                     </p>
                   </div>
 
-                  <div className="p-4 bg-[#070a14]/60 rounded-2xl border border-[#1e293b] hover:border-indigo-500/40 space-y-1.5 transition-colors">
-                    <div className="flex items-center gap-2 text-indigo-400">
-                      <div className="p-1.5 rounded-xl bg-indigo-600/20 text-indigo-400 border border-indigo-500/30">
-                        <ShieldCheck size={14} />
-                      </div>
-                      <h4 className="font-bold text-xs uppercase tracking-wider text-white">4. Archetypal & Shadow Dynamics</h4>
-                    </div>
-                    <p className="text-xs text-slate-400 leading-relaxed">
-                      Uncovers the unconscious patterns operating below the surface, the hidden strengths not yet recognized, and the growth edges where tension invites evolution.
+                  <div className="space-y-1.5">
+                    <h4 className="text-sm font-medium text-[#EFECE6]">
+                      <span className="tabular-meta text-xs text-[#847D72] mr-2">04</span>
+                      Archetypal &amp; Shadow Dynamics
+                    </h4>
+                    <p className="text-xs text-[#B5AEA2] leading-relaxed">
+                      Surfaces the pattern operating beneath awareness, the unrecognized strength
+                      already present, and the growth edge where friction invites evolution.
                     </p>
-                  </div>
-                </div>
-              </div>
-
-              {/* FSS Resonance Overview */}
-              <div className="p-4 sm:p-5 rounded-2xl bg-indigo-950/30 border border-indigo-500/30 space-y-3">
-                <h4 className="text-xs uppercase tracking-wider font-bold text-indigo-300 flex items-center gap-2">
-                  <Radio size={16} className="text-indigo-400" /> Step 3: FSS Relational Registers
-                </h4>
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs text-slate-300 pt-1">
-                  <div className="space-y-1 bg-[#070a14]/80 p-3 rounded-xl border border-[#1e293b]">
-                    <span className="font-bold text-emerald-300 block">Fountain</span>
-                    <span className="text-slate-400">Replenishment and generous outward sharing. "What does the table need?"</span>
-                  </div>
-                  <div className="space-y-1 bg-[#070a14]/80 p-3 rounded-xl border border-[#1e293b]">
-                    <span className="font-bold text-amber-300 block">Spotlight</span>
-                    <span className="text-slate-400">Visibility and directed attention. "How am I being perceived?"</span>
-                  </div>
-                  <div className="space-y-1 bg-[#070a14]/80 p-3 rounded-xl border border-[#1e293b]">
-                    <span className="font-bold text-purple-300 block">Shadow</span>
-                    <span className="text-slate-400">Strategic opacity and holding close. "What am I not saying — and why?"</span>
                   </div>
                 </div>
               </div>
@@ -235,120 +246,105 @@ export const AlgorithmPrimerModal: React.FC<AlgorithmPrimerModalProps> = ({ isOp
 
           {/* Tab 2: Mechanical Metaphor Library */}
           {activeTab === 'library' && (
-            <div className="space-y-4 overflow-y-auto pr-1 flex-1">
-              <div className="flex flex-col sm:flex-row items-center gap-3">
-                {/* Search Bar */}
-                <div className="relative flex-1 w-full">
-                  <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" />
+            <div className="space-y-5 overflow-y-auto pr-1 flex-1">
+              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+                <div className="relative flex-1">
+                  <Search
+                    size={15}
+                    className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#847D72]"
+                  />
                   <input
                     type="text"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder="Search mechanics, keywords, psychological counterparts..."
-                    className="w-full bg-[#070a14] border border-[#1e293b] focus:border-indigo-500/60 rounded-xl pl-9 pr-4 py-2 text-xs text-slate-200 placeholder-slate-500 outline-none"
+                    placeholder="Search mechanics, counterparts, or cards..."
+                    className="w-full min-h-[42px] bg-[#11100E] border border-[#2A2621] focus:border-[#C6A46C]/60 rounded-md pl-10 pr-4 py-2 text-xs text-[#EFECE6] placeholder-[#847D72] outline-none"
                   />
                 </div>
 
-                {/* Category Filter */}
                 <select
                   value={selectedCategory}
                   onChange={(e) => setSelectedCategory(e.target.value)}
-                  className="bg-[#070a14] border border-[#1e293b] text-slate-300 text-xs rounded-xl px-3 py-2 outline-none w-full sm:w-auto shrink-0"
+                  aria-label="Filter by category"
+                  className="min-h-[42px] bg-[#11100E] border border-[#2A2621] focus:border-[#C6A46C]/60 text-[#EFECE6] text-xs rounded-md px-3.5 py-2 outline-none w-full sm:w-auto shrink-0 cursor-pointer"
                 >
-                  <option value="all">All Categories</option>
-                  <option value="turn_phase">Turn Phases</option>
-                  <option value="card_type">Card Types</option>
-                  <option value="movement_presence">Movement & Presence</option>
-                  <option value="combat_conflict">Combat & Conflict</option>
-                  <option value="transformation_change">Transformation & Change</option>
-                  <option value="resource_exchange">Resource & Exchange</option>
-                  <option value="social_political">Social & Political</option>
-                  <option value="board_state">Board States</option>
+                  <option value="all">All categories</option>
+                  <option value="turn_phase">Turn phases</option>
+                  <option value="card_type">Card types</option>
+                  <option value="movement_presence">Movement &amp; presence</option>
+                  <option value="combat_conflict">Combat &amp; conflict</option>
+                  <option value="transformation_change">Transformation &amp; change</option>
+                  <option value="resource_exchange">Resource &amp; exchange</option>
+                  <option value="social_political">Social &amp; political</option>
+                  <option value="board_state">Board states</option>
                 </select>
               </div>
 
-              {/* Items List */}
-              <div className="space-y-2.5">
+              <div className="divide-y divide-[#2A2621] border-t border-[#2A2621]">
                 {filteredLibrary.map((item, idx) => (
-                  <div 
-                    key={idx}
-                    className="p-3.5 bg-[#070a14]/70 rounded-xl border border-[#1e293b] hover:border-indigo-500/40 transition-colors space-y-1.5"
-                  >
-                    <div className="flex items-center justify-between gap-2 flex-wrap">
-                      <div className="flex items-center gap-2">
-                        <span className="font-bold text-xs text-white">{item.term}</span>
-                        <span className="text-[10px] px-2 py-0.5 rounded-full bg-slate-800 text-slate-400 font-mono">
-                          {item.category.replace('_', ' ')}
-                        </span>
-                      </div>
-                      <span className={`text-[10px] px-2 py-0.5 rounded-md font-bold ${
-                        item.fssLean === 'F' ? 'bg-emerald-950 text-emerald-300 border border-emerald-500/30' :
-                        item.fssLean === 'Sp' ? 'bg-amber-950 text-amber-300 border border-amber-500/30' :
-                        item.fssLean === 'Sh' ? 'bg-purple-950 text-purple-300 border border-purple-500/30' :
-                        'bg-indigo-950 text-indigo-300 border border-indigo-500/30'
-                      }`}>
-                        FSS: {item.fssLean}
+                  <div key={idx} className="py-4 space-y-1.5">
+                    <div className="flex flex-wrap items-baseline justify-between gap-2">
+                      <span className="text-sm font-medium text-[#EFECE6]">{item.term}</span>
+                      <span className="text-xs text-[#847D72]">
+                        {CATEGORY_LABELS[item.category] || item.category.replace('_', ' ')}
                       </span>
                     </div>
 
-                    <p className="text-xs text-indigo-200 font-medium">
-                      <strong className="text-slate-400 font-normal">Psychological Counterpart:</strong> {item.psychologicalCounterpart}
+                    <p className="text-xs text-[#C6A46C] font-medium">
+                      {item.psychologicalCounterpart}
                     </p>
 
-                    <p className="text-[11px] text-slate-400">
-                      {item.notes}
-                    </p>
+                    <p className="text-xs text-[#B5AEA2] leading-relaxed">{item.notes}</p>
 
                     {item.representativeCards && item.representativeCards.length > 0 && (
-                      <div className="flex items-center gap-1.5 flex-wrap pt-1">
-                        <span className="text-[10px] text-slate-500">Representative Cards:</span>
-                        {item.representativeCards.map((cardName, cIdx) => (
-                          <span key={cIdx} className="text-[10px] px-1.5 py-0.5 rounded bg-[#0d1326] border border-[#1e293b] text-indigo-300 font-mono">
-                            {cardName}
-                          </span>
-                        ))}
-                      </div>
+                      <p className="text-xs text-[#847D72] pt-0.5">
+                        Cards: {item.representativeCards.join(', ')}
+                      </p>
                     )}
                   </div>
                 ))}
 
                 {filteredLibrary.length === 0 && (
-                  <div className="text-center py-8 text-slate-500 text-xs">
-                    No mechanics match your search query.
+                  <div className="text-center py-10 text-[#847D72] text-sm">
+                    No mechanics match your filter.
                   </div>
                 )}
               </div>
             </div>
           )}
 
-          {/* Tab 3: Card Diversity & Novelty Engine */}
+          {/* Tab 3: Card Pool & Anti-Repetition */}
           {activeTab === 'novelty' && (
-            <div className="space-y-5 overflow-y-auto pr-1 flex-1">
-              <div className="p-4 rounded-2xl bg-indigo-950/20 border border-indigo-500/30 space-y-2">
-                <div className="flex items-center gap-2 text-indigo-300 font-bold text-sm">
-                  <RefreshCw size={16} />
-                  <span>Card Rotation & Anti-Repetition Mechanics</span>
-                </div>
-                <p className="text-xs text-slate-300 leading-relaxed">
-                  To prevent recommendations from repeating the same common staples, Untap Step utilizes an active rotation memory. Each time you consult the Multiverse, recent cards are logged into an exclusion cache. The engine is instructed to explore the broader universe of over 25,000+ MTG cards, Sagas, Enchantments, and Legends.
+            <div className="space-y-6 overflow-y-auto pr-1 flex-1">
+              <div className="space-y-2 max-w-[65ch]">
+                <h3 className="font-serif text-xl font-medium text-[#EFECE6]">
+                  Card Rotation &amp; Novelty
+                </h3>
+                <p className="text-sm text-[#B5AEA2] leading-[1.75]">
+                  To keep reflections fresh rather than cycling through familiar staples, Untap
+                  Step keeps a local rotation memory of recently drawn cards and asks each new
+                  reading to explore deeper across Magic’s catalog of 25,000+ cards.
                 </p>
               </div>
 
-              <div className="p-4 rounded-2xl bg-[#070a14] border border-[#1e293b] space-y-3">
-                <div className="flex items-center justify-between">
+              <div className="border-t border-[#2A2621] pt-5 space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-3">
                   <div>
-                    <h4 className="text-xs uppercase tracking-wider font-bold text-white">
-                      Active Novelty Exclusion Pool
+                    <h4 className="text-sm font-medium text-[#EFECE6]">
+                      Currently rotated out
                     </h4>
-                    <p className="text-[11px] text-slate-400">
-                      {recentCards.length} recently recommended cards currently being rotated out:
+                    <p className="text-xs text-[#847D72]">
+                      <span className="tabular-meta">{recentCards.length}</span>{' '}
+                      {recentCards.length === 1 ? 'card' : 'cards'} held aside from immediate
+                      repeat draws
                     </p>
                   </div>
 
                   {recentCards.length > 0 && (
                     <button
+                      type="button"
                       onClick={handleClearHistory}
-                      className="inline-flex items-center gap-1.5 text-xs text-rose-400 hover:text-rose-300 bg-rose-950/30 hover:bg-rose-950/60 border border-rose-500/30 px-3 py-1.5 rounded-xl transition-all"
+                      className="min-h-[40px] inline-flex items-center gap-1.5 text-xs font-medium text-[#E6B8B0] hover:text-[#EFECE6] border border-[#5C312B] hover:border-[#C47B66] px-3.5 py-2 rounded-md transition-colors cursor-pointer"
                     >
                       <Trash2 size={13} />
                       <span>Clear Rotation Memory</span>
@@ -357,37 +353,39 @@ export const AlgorithmPrimerModal: React.FC<AlgorithmPrimerModalProps> = ({ isOp
                 </div>
 
                 {recentCards.length > 0 ? (
-                  <div className="flex flex-wrap gap-2 pt-2">
+                  <ul className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-x-6 gap-y-2 border-t border-[#2A2621] pt-4 text-xs text-[#D8D3C9]">
                     {recentCards.map((cardName, idx) => (
-                      <span 
-                        key={idx}
-                        className="text-xs px-2.5 py-1 rounded-lg bg-[#0d1326] border border-[#1e293b] text-indigo-300 font-medium"
-                      >
-                        {cardName}
-                      </span>
+                      <li key={idx} className="py-1 flex items-baseline gap-2.5 truncate">
+                        <span className="tabular-meta text-[#847D72] text-[11px] shrink-0">
+                          {String(idx + 1).padStart(2, '0')}
+                        </span>
+                        <span className="truncate">{cardName}</span>
+                      </li>
                     ))}
-                  </div>
+                  </ul>
                 ) : (
-                  <p className="text-xs text-slate-500 italic py-2">
-                    No cards in rotation memory yet. Cards recommended in future readings will appear here to prevent repetition.
+                  <p className="text-xs text-[#847D72] italic py-2">
+                    No cards in rotation memory yet. Cards drawn in future readings will appear
+                    here automatically.
                   </p>
                 )}
               </div>
             </div>
           )}
 
-          {/* Footer Action */}
-          <div className="border-t border-[#1e293b] pt-4 flex items-center justify-between shrink-0">
-            <span className="text-[11px] text-slate-500 hidden sm:inline">
-              kwain.gg • Psychodynamic MTG Oracle
+          {/* Footer */}
+          <div className="border-t border-[#2A2621] pt-4 flex items-center justify-between gap-4 shrink-0">
+            <span className="text-xs text-[#847D72] hidden sm:inline">
+              kwain.gg · Contemplative Mirror Reference
             </span>
 
             <button
+              type="button"
               onClick={onClose}
               id="dismiss-primer-btn"
-              className="px-6 py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-xs uppercase tracking-widest font-bold shadow-[0_0_15px_rgba(99,102,241,0.4)] transition-all hover:scale-[1.02] active:scale-[0.98] cursor-pointer ml-auto"
+              className="min-h-[42px] px-5 py-2 rounded-md bg-[#C6A46C] hover:bg-[#D8B983] text-[#11100E] text-xs font-semibold tracking-wide transition-colors cursor-pointer ml-auto"
             >
-              Close Primer
+              Close
             </button>
           </div>
         </motion.div>
@@ -395,3 +393,4 @@ export const AlgorithmPrimerModal: React.FC<AlgorithmPrimerModalProps> = ({ isOp
     </AnimatePresence>
   );
 };
+

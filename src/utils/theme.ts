@@ -1,29 +1,26 @@
 import { MTGCard } from '../types';
 
-export function getThemeColors(cards: MTGCard[]) {
-  const baseTheme = {
-    '--app-bg': '#070a14',
-    '--app-text': '#f1f5f9',
-    '--app-accent': '#6366f1', // Electric Indigo
-    '--app-accent-fg': '#ffffff',
-    '--app-border': '#1e293b',
-    '--app-card-border': '#1b254b',
-    '--app-secondary': '#0d1326',
-    '--app-secondary-hover': '#141c36',
-    '--app-panel': '#0f172a',
+export function getThemeColors(cards: MTGCard[]): Record<string, string> {
+  const baseTheme: Record<string, string> = {
+    '--app-bg': '#11100E',
+    '--app-surface': '#181613',
+    '--app-border': '#2A2621',
+    '--app-text': '#EFECE6',
+    '--app-accent': '#C6A46C',
+    '--mana-accent': '#C6A46C',
+    '--mana-accent-soft': 'rgba(198, 164, 108, 0.22)',
   };
 
   if (!cards || cards.length === 0) {
     return baseTheme;
   }
 
-  // Count colors
   const colorCounts: Record<string, number> = { W: 0, U: 0, B: 0, R: 0, G: 0 };
   let totalColors = 0;
-  
-  cards.forEach(card => {
+
+  cards.forEach((card) => {
     if (card.colors && card.colors.length > 0) {
-      card.colors.forEach(c => {
+      card.colors.forEach((c) => {
         if (colorCounts[c] !== undefined) {
           colorCounts[c]++;
           totalColors++;
@@ -33,17 +30,14 @@ export function getThemeColors(cards: MTGCard[]) {
   });
 
   if (totalColors === 0) {
-    // Colorless / Artifact - Dark Slate & Steel
+    // Colorless / Artifact — Warm Pewter
     return {
       ...baseTheme,
-      '--app-accent': '#94a3b8',
-      '--app-card-border': '#1e293b',
-      '--app-secondary': '#0b1020',
-      '--app-secondary-hover': '#131b33',
+      '--mana-accent': '#A9A297',
+      '--mana-accent-soft': 'rgba(169, 162, 151, 0.22)',
     };
   }
 
-  // Find dominant color
   let dominant = 'W';
   let max = 0;
   let isMulticolor = false;
@@ -57,61 +51,46 @@ export function getThemeColors(cards: MTGCard[]) {
     }
   }
 
-  // If multicolor / 3+ colors, cosmic gold/amber
   if (isMulticolor || totalColors >= 3) {
-    return {
-      ...baseTheme,
-      '--app-accent': '#f59e0b', // Amber / Gold glow
-      '--app-card-border': '#382b10',
-      '--app-secondary': '#0d111d',
-      '--app-secondary-hover': '#181b2e',
-    };
+    // Multicolor — Archival Brass
+    return baseTheme;
   }
 
-  // Map individual mana colors with dark mode accents
+  // Desaturated, museum-grade mineral pigments for hairline accents
   switch (dominant) {
-    case 'W': // White - Ethereal Silver / Platinum / Light Slate
+    case 'W': // Alabaster
       return {
         ...baseTheme,
-        '--app-accent': '#cbd5e1', 
-        '--app-card-border': '#222f46',
-        '--app-secondary': '#0b1122',
-        '--app-secondary-hover': '#131e3b',
+        '--mana-accent': '#DFD6C0',
+        '--mana-accent-soft': 'rgba(223, 214, 192, 0.22)',
       };
-    case 'U': // Blue - Electric Cyan / Sapphire
+    case 'U': // Muted Lapis
       return {
         ...baseTheme,
-        '--app-accent': '#38bdf8', // Sky / Cyan
-        '--app-card-border': '#0c3258',
-        '--app-secondary': '#071226',
-        '--app-secondary-hover': '#0b1d3d',
+        '--mana-accent': '#7E9EB8',
+        '--mana-accent-soft': 'rgba(126, 158, 184, 0.24)',
       };
-    case 'B': // Black - Deep Void / Amethyst / Obsidian
+    case 'B': // Dusty Plum-Obsidian
       return {
         ...baseTheme,
-        '--app-accent': '#a855f7', // Purple / Amethyst glow
-        '--app-card-border': '#2e1065',
-        '--app-secondary': '#0a0914',
-        '--app-secondary-hover': '#151326',
+        '--mana-accent': '#A488AC',
+        '--mana-accent-soft': 'rgba(164, 136, 172, 0.24)',
       };
-    case 'R': // Red - Crimson Ember / Flame
+    case 'R': // Ochre-Rust
       return {
         ...baseTheme,
-        '--app-accent': '#f43f5e', // Rose / Ember red
-        '--app-card-border': '#4c0519',
-        '--app-secondary': '#130910',
-        '--app-secondary-hover': '#24101d',
+        '--mana-accent': '#C47B66',
+        '--mana-accent-soft': 'rgba(196, 123, 102, 0.24)',
       };
-    case 'G': // Green - Verdant Emerald
+    case 'G': // Archival Moss
       return {
         ...baseTheme,
-        '--app-accent': '#10b981', // Emerald
-        '--app-card-border': '#064e3b',
-        '--app-secondary': '#071311',
-        '--app-secondary-hover': '#0d221e',
+        '--mana-accent': '#82A186',
+        '--mana-accent-soft': 'rgba(130, 161, 134, 0.24)',
       };
+    default:
+      return baseTheme;
   }
-
-  return baseTheme;
 }
+
 

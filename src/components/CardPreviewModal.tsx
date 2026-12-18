@@ -1,6 +1,6 @@
 import React, { useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { X, ExternalLink, Sparkles, Shield, Cpu, Quote, Layers } from 'lucide-react';
+import { X, ArrowUpRight } from 'lucide-react';
 import { MTGCard } from '../types';
 
 interface CardPreviewModalProps {
@@ -9,9 +9,21 @@ interface CardPreviewModalProps {
   onClose: () => void;
 }
 
-export const CardPreviewModal: React.FC<CardPreviewModalProps> = ({ card, roleLabel, onClose }) => {
-  // Listen for Escape key to close modal
+const MANA_COLOR_NAMES: Record<string, string> = {
+  W: 'White',
+  U: 'Blue',
+  B: 'Black',
+  R: 'Red',
+  G: 'Green',
+};
+
+export const CardPreviewModal: React.FC<CardPreviewModalProps> = ({
+  card,
+  roleLabel,
+  onClose,
+}) => {
   useEffect(() => {
+    if (!card) return;
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         onClose();
@@ -19,150 +31,140 @@ export const CardPreviewModal: React.FC<CardPreviewModalProps> = ({ card, roleLa
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [onClose]);
+  }, [card, onClose]);
 
   if (!card) return null;
 
-  const highResImage = card.image_uris?.large || card.image_uris?.normal || card.image_uris?.png;
-  const artCropImage = card.image_uris?.art_crop;
+  const highResImage =
+    card.image_uris?.large || card.image_uris?.normal || card.image_uris?.png;
+
+  const manaIdentityText =
+    card.colors && card.colors.length > 0
+      ? card.colors.map((c) => MANA_COLOR_NAMES[c] || c).join(' · ')
+      : 'Colorless';
 
   return (
     <AnimatePresence>
-      <div 
-        className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 bg-black/85 backdrop-blur-md overflow-y-auto"
+      <div
+        className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 bg-[#0A0908]/90 backdrop-blur-sm overflow-y-auto"
         id="card-image-preview-modal"
         onClick={onClose}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="card-preview-title"
       >
         <motion.div
-          initial={{ opacity: 0, scale: 0.9, y: 20 }}
-          animate={{ opacity: 1, scale: 1, y: 0 }}
-          exit={{ opacity: 0, scale: 0.9, y: 20 }}
-          transition={{ type: 'spring', damping: 25, stiffness: 300 }}
-          className="bg-[#0d1326] border border-[#1e293b] rounded-[28px] max-w-4xl w-full p-5 sm:p-8 shadow-2xl space-y-6 my-auto relative text-slate-100 overflow-hidden"
+          initial={{ opacity: 0, y: 12, scale: 0.98 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          exit={{ opacity: 0, y: 8, scale: 0.98 }}
+          transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
+          className="bg-[#181613] border border-[#2A2621] rounded-xl max-w-4xl w-full p-6 sm:p-8 shadow-2xl space-y-6 my-auto relative text-[#EFECE6]"
           onClick={(e) => e.stopPropagation()}
         >
           {/* Header */}
-          <div className="flex items-center justify-between border-b border-[#1e293b] pb-4">
-            <div className="flex items-center gap-3">
-              <div className="p-2 rounded-xl bg-indigo-600/20 border border-indigo-500/30 text-indigo-400 shrink-0">
-                <Sparkles size={18} />
-              </div>
-              <div>
-                <div className="flex items-center gap-2 flex-wrap">
-                  <h3 className="text-lg sm:text-xl font-extrabold text-white">{card.name}</h3>
-                  {roleLabel && (
-                    <span className="px-2.5 py-0.5 rounded-full bg-indigo-600/30 border border-indigo-500/40 text-indigo-300 text-[10px] uppercase font-bold tracking-wider">
-                      {roleLabel}
-                    </span>
-                  )}
-                </div>
-                <p className="text-xs text-slate-400 mt-0.5">{card.type_line}</p>
-              </div>
+          <div className="flex items-start justify-between gap-4 border-b border-[#2A2621] pb-5">
+            <div className="space-y-1 min-w-0">
+              {roleLabel && (
+                <span className="text-xs font-medium text-[#C6A46C] block">
+                  {roleLabel}
+                </span>
+              )}
+              <h3
+                id="card-preview-title"
+                className="font-serif text-2xl sm:text-3xl font-medium text-[#EFECE6] leading-tight"
+              >
+                {card.name}
+              </h3>
+              <p className="text-xs text-[#B5AEA2]">{card.type_line}</p>
             </div>
 
             <button
+              type="button"
               onClick={onClose}
               id="close-card-preview-btn"
-              className="p-2.5 rounded-xl bg-[#070a14] border border-[#1e293b] hover:border-indigo-500/50 text-slate-400 hover:text-white transition-colors min-h-[44px] min-w-[44px] flex items-center justify-center cursor-pointer"
+              className="min-h-[44px] min-w-[44px] rounded-md border border-[#2A2621] hover:border-[#3F3930] bg-[#11100E] text-[#B5AEA2] hover:text-[#EFECE6] transition-colors flex items-center justify-center shrink-0 cursor-pointer"
               aria-label="Close card preview"
             >
-              <X size={20} />
+              <X size={18} />
             </button>
           </div>
 
-          {/* Body Content */}
-          <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
-            {/* Left: High-Res Card Image */}
-            <div className="md:col-span-6 flex flex-col items-center justify-center">
-              <div className="relative rounded-2xl overflow-hidden shadow-[0_20px_50px_rgba(0,0,0,0.8)] border border-[#1e293b] max-w-[340px] w-full group bg-[#070a14]">
+          {/* Museum Plate & Accession Detail */}
+          <div className="grid grid-cols-1 md:grid-cols-12 gap-8 items-start">
+            {/* Left: High-Res Card Plate */}
+            <div className="md:col-span-6 flex flex-col items-center">
+              <div className="w-full max-w-[330px] rounded-[14px] overflow-hidden bg-[#0D0C0A] shadow-[0_24px_50px_-15px_rgba(0,0,0,0.85)] ring-1 ring-white/10">
                 {highResImage ? (
                   <img
                     src={highResImage}
                     alt={card.name}
-                    className="w-full h-auto object-contain rounded-2xl"
+                    className="w-full h-auto block object-contain"
                     referrerPolicy="no-referrer"
                   />
                 ) : (
-                  <div className="aspect-[3/4] flex flex-col items-center justify-center p-6 text-center">
-                    <Sparkles className="text-indigo-400 mb-2" size={48} />
-                    <span className="font-bold text-lg text-white">{card.name}</span>
+                  <div className="aspect-[5/7] flex flex-col items-center justify-center p-8 text-center">
+                    <span className="font-serif text-2xl text-[#EFECE6]">{card.name}</span>
                   </div>
                 )}
               </div>
-              <span className="text-[11px] text-slate-500 mt-2.5">
-                High-Resolution Card Art from Scryfall
+              <span className="text-xs text-[#847D72] mt-3">
+                High-resolution plate via Scryfall
               </span>
             </div>
 
-            {/* Right: Detailed Card Attributes & Rules */}
-            <div className="md:col-span-6 space-y-4 text-left">
-              {/* Mana Cost & Type Info */}
-              <div className="p-4 rounded-2xl bg-[#070a14]/80 border border-[#1e293b] space-y-2">
-                <div className="flex items-center justify-between text-xs">
-                  <span className="text-slate-400 font-semibold uppercase tracking-wider text-[10px]">Mana Identity</span>
-                  <div className="flex items-center gap-1">
-                    {card.colors && card.colors.length > 0 ? (
-                      card.colors.map((c) => (
-                        <span key={c} className="w-5 h-5 rounded-full bg-[#1e293b] flex items-center justify-center text-[10px] font-bold text-slate-200">
-                          {c}
-                        </span>
-                      ))
-                    ) : (
-                      <span className="text-slate-400 text-xs">Colorless</span>
-                    )}
-                  </div>
+            {/* Right: Hairline Accession Metadata & Text */}
+            <div className="md:col-span-6 space-y-6 text-left">
+              <dl className="divide-y divide-[#2A2621] border-y border-[#2A2621] text-xs">
+                <div className="py-3 flex items-center justify-between gap-4">
+                  <dt className="text-[#847D72]">Mana identity</dt>
+                  <dd className="text-[#EFECE6] font-medium">{manaIdentityText}</dd>
                 </div>
-                {card.mana_cost && (
-                  <div className="flex items-center justify-between text-xs pt-1.5 border-t border-[#1e293b]/60">
-                    <span className="text-slate-400 font-semibold uppercase tracking-wider text-[10px]">Mana Cost</span>
-                    <span className="font-mono text-indigo-300 font-bold">{card.mana_cost}</span>
-                  </div>
-                )}
-                {card.rarity && (
-                  <div className="flex items-center justify-between text-xs pt-1.5 border-t border-[#1e293b]/60">
-                    <span className="text-slate-400 font-semibold uppercase tracking-wider text-[10px]">Rarity</span>
-                    <span className="capitalize text-slate-300 font-medium">{card.rarity}</span>
-                  </div>
-                )}
-              </div>
 
-              {/* Oracle Rules Text */}
-              {card.oracle_text && (
-                <div className="p-4 rounded-2xl bg-[#070a14]/80 border border-[#1e293b] space-y-1.5">
-                  <div className="flex items-center gap-1.5 text-indigo-400 font-bold text-[10px] uppercase tracking-wider">
-                    <Cpu size={13} />
-                    <span>Oracle Rules Text</span>
+                {card.mana_cost && (
+                  <div className="py-3 flex items-center justify-between gap-4">
+                    <dt className="text-[#847D72]">Mana cost</dt>
+                    <dd className="tabular-meta text-[#C6A46C] font-medium">
+                      {card.mana_cost}
+                    </dd>
                   </div>
-                  <p className="text-xs text-slate-200 whitespace-pre-line leading-relaxed">
+                )}
+
+                {card.rarity && (
+                  <div className="py-3 flex items-center justify-between gap-4">
+                    <dt className="text-[#847D72]">Rarity</dt>
+                    <dd className="capitalize text-[#EFECE6]">{card.rarity}</dd>
+                  </div>
+                )}
+              </dl>
+
+              {card.oracle_text && (
+                <div className="space-y-2">
+                  <span className="text-xs text-[#847D72] block">Oracle rules</span>
+                  <p className="text-sm text-[#D8D3C9] whitespace-pre-line leading-[1.75]">
                     {card.oracle_text}
                   </p>
                 </div>
               )}
 
-              {/* Flavor Text */}
               {card.flavor_text && (
-                <div className="p-4 rounded-2xl bg-[#070a14]/80 border border-[#1e293b] space-y-1.5">
-                  <div className="flex items-center gap-1.5 text-indigo-400 font-bold text-[10px] uppercase tracking-wider">
-                    <Quote size={13} />
-                    <span>Flavor Lore</span>
-                  </div>
-                  <p className="text-xs italic text-indigo-200/90 leading-relaxed">
-                    "{card.flavor_text}"
+                <div className="pt-4 border-t border-[#2A2621] space-y-1.5">
+                  <span className="text-xs text-[#847D72] block">Flavor lore</span>
+                  <p className="font-serif italic text-lg text-[#EFECE6] leading-relaxed">
+                    “{card.flavor_text}”
                   </p>
                 </div>
               )}
 
-              {/* Scryfall Link */}
               {card.scryfall_uri && (
                 <div className="pt-2">
                   <a
                     href={card.scryfall_uri}
                     target="_blank"
                     rel="noreferrer"
-                    className="inline-flex items-center gap-2 text-xs text-indigo-400 hover:text-indigo-300 transition-colors font-medium"
+                    className="inline-flex items-center gap-1.5 text-xs font-medium text-[#C6A46C] hover:text-[#D8B983] transition-colors"
                   >
-                    <span>View full card details on Scryfall</span>
-                    <ExternalLink size={13} />
+                    <span>View full record on Scryfall</span>
+                    <ArrowUpRight size={14} />
                   </a>
                 </div>
               )}
@@ -173,3 +175,4 @@ export const CardPreviewModal: React.FC<CardPreviewModalProps> = ({ card, roleLa
     </AnimatePresence>
   );
 };
+
